@@ -65,4 +65,55 @@ router.post("/register", (req,res) => {
     });
 });
 
+router.post("/login", (req,res) => {
+    const {email,password} = req.body;
+
+    if(typeof email !== "string" || !email.trim() ||
+       typeof password !== "string" || !password) {
+        return res.status(400).json({
+            message: "Email and password are required"
+        });
+    }
+    const cleanEmail = email.trim();
+    const query = "SELECT * FROM users WHERE email = ?";
+
+    connection.query(query,[cleanEmail], (err,result) => {
+        if(err) {
+            return res.status(500).json({
+                mesasge: "Login failed"
+            });
+        }
+        if(result.length === 0) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const user = result[0];
+
+        bcrypt.compare(password, user.password,(err,isMatch) => {
+            if(err) {
+                return res.status(500).json({
+                    message: "Password verification failed"
+                });
+            }
+
+            if(!isMatch) {
+                return res.status(401).json({
+                    message: "Invalid email or password"
+                });
+            }
+
+            return res.status(200).json({
+                message: "Login successful",
+                user: {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email
+                }
+            });
+        });
+    });
+});
+
 module.exports = router;
