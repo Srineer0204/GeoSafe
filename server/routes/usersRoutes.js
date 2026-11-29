@@ -2,8 +2,17 @@ const express = require("express");
 
 const router = express.Router();
 const connection = require("../config/db");
-
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const authMiddleware = require("../middleware/authMiddleware");
+
+
+router.get("/profile", authMiddleware, (req,res) => {
+    return res.status(200).json({
+        message: "Protected route accessed successfully",
+        user: req.user
+    });
+});
 
 router.post("/register", (req,res) => {
     const {name,email,password} = req.body;
@@ -103,6 +112,19 @@ router.post("/login", (req,res) => {
                     message: "Invalid email or password"
                 });
             }
+
+            const token = jwt.sign(
+                {id: user.id},
+                process.env.JWT_SECRET,
+                {expiresIn: "1h"}
+            );
+
+            res.cookie("token", token, {
+                httpOnly: true,
+                secure: false,
+                sameSite: "lax",
+                maxAge: 60 * 60 * 1000
+            });
 
             return res.status(200).json({
                 message: "Login successful",

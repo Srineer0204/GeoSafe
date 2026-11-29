@@ -1,10 +1,11 @@
 const express = require("express");
 const shipmentRoutes = require("./routes/shipmentsRoutes");
 const usersRoutes = require("./routes/usersRoutes");
+const cookieParser = require("cookie-parser");
 const app = express();
 
 app.use(express.json());
-
+app.use(cookieParser());
 
 app.use("/api/shipments", shipmentRoutes);
 app.use("/api/users", usersRoutes);
