@@ -113,17 +113,30 @@ router.post("/login", (req,res) => {
                 });
             }
 
-            const token = jwt.sign(
+            const accessToken = jwt.sign(
                 {id: user.id},
                 process.env.JWT_SECRET,
                 {expiresIn: "1h"}
             );
 
-            res.cookie("token", token, {
+            const refreshToken = jwt.sign(
+                {id: user.id},
+                process.env.REFRESH_SECRET,
+                {expiresIn: "7d"}
+            );
+
+            res.cookie("accessToken", accessToken, {
                 httpOnly: true,
                 secure: false,
                 sameSite: "lax",
                 maxAge: 60 * 60 * 1000
+            });
+
+            res.cookie("refreshToken", refreshToken, {
+                httpOnly: true,
+                secure: false,
+                sameSite: "lax",
+                maxAge: 7 * 24 * 60 * 60 * 1000
             });
 
             return res.status(200).json({
@@ -136,6 +149,44 @@ router.post("/login", (req,res) => {
             });
         });
     });
+});
+
+router.post("/refresh", (req,res) => {
+    const refreshToken = req.cookies.refreshToken;
+
+    if(!refreshToken) {
+        return res.status(401).json({
+            message: "Refresh token required"
+        });
+    }
+
+    try {
+        const decoded = jwt.verify(
+            refreshToken,
+            process.env.REFRESH_SECRET
+        );
+        const newAccessToken = jwt.sign(
+            {id: decoded.id},
+            process.env.JWT_SECRET,
+            {expiresIn: "15m"}
+        );
+
+        res.cookie("accessToken", newAccessToken, {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+            maxAge: 15 * 60 * 1000
+        });
+
+        return res.status(200).json({
+            mesasge: "Access token refreshed successfully"
+        });
+        
+    } catch(err) {
+        return res.status(401).json({
+            message: "Invalid or expired refresh token"
+        });
+    }
 });
 
 module.exports = router;
