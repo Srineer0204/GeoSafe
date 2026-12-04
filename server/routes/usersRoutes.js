@@ -195,7 +195,7 @@ router.post("/refresh", (req, res) => {
     const decoded = jwt.verify(refreshToken, process.env.REFRESH_SECRET);
     const searchQuery = `SELECT * FROM refresh_tokens WHERE user_id = ?`;
 
-    connection.query(searchQuery, [decoded.id], (err, result) => {
+    connection.query(searchQuery, [decoded.id], async (err, result) => {
       if (err) {
         return res.status(500).json({
           message: "Database Error",
@@ -208,42 +208,95 @@ router.post("/refresh", (req, res) => {
         });
       }
 
-      const user = result[0];
+      let matchedToken = null;
+      for (const token of result) {
+        const isMatch = await bcrypt.compare(refreshToken, token.token_hash);
 
-      bcrypt.compare(refreshToken, user.token_hash, (err, isMatch) => {
+        if (isMatch) {
+          matchedToken = token;
+          break;
+        }
+      }
+
+      if (!matchedToken) {
+        return res.status(401).json({
+          message: "Invalid refresh token",
+        });
+      }
+
+      if (new Date(matchedToken.expires_at) <= new Date()) {
+        return res.status(401).json({
+          message: "Refresh Token expired",
+        });
+      }
+
+      const newRefreshToken = jwt.sign(
+        { id: decoded.id },
+        process.env.REFRESH_SECRET,
+        { expiresIn: "7d" },
+      );
+
+      bcrypt.hash(newRefreshToken, 10, (err, newTokenHash) => {
         if (err) {
           return res.status(500).json({
-            message: "Refresh token verification failed",
-          });
-        }
-        if (!isMatch) {
-          return res.status(401).json({
-            message: "Invalid refresh token",
+            message: "Failed to hash refresh token",
           });
         }
 
-        if(new Date(user.expires_at) <= new Date()) {
-            return res.status(401).json({
-                message: "Refresh Token expired"
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+        const insertQuery = `INSERT INTO refresh_tokens (user_id,token_hash,expires_at) VALUES(?,?,?)`;
+
+        connection.query(
+          insertQuery,
+          [decoded.id, newTokenHash, expiresAt],
+          (err, result) => {
+            if (err) {
+              return res.status(500).json({
+                message: "Failed to store new refresh token",
+              });
+            }
+
+            const deleteQuery = `DELETE FROM refresh_tokens WHERE id = ?`;
+            connection.query(deleteQuery, [matchedToken.id], (err, result) => {
+              if (err) {
+                return res.status(500).json({
+                  message: "Failed to delete old refresh token",
+                });
+              }
+
+              if (result.affectedRows === 0) {
+                return res.status(401).json({
+                  message: "Old refresh token was already invalidated",
+                });
+              }
+
+              res.cookie("refreshToken", newRefreshToken, {
+                httpOnly: true,
+                secure: false,
+                sameSite: "lax",
+                maxAge: 7 * 24 * 60 * 60 * 1000,
+              });
+
+              const newAccessToken = jwt.sign(
+                { id: decoded.id },
+                process.env.JWT_SECRET,
+                { expiresIn: "15m" },
+              );
+
+              res.cookie("accessToken", newAccessToken, {
+                httpOnly: true,
+                secure: false,
+                sameSite: "lax",
+                maxAge: 15 * 60 * 1000,
+              });
+
+              return res.status(200).json({
+                message: "Access and refresh tokens rotated successfully",
+              });
             });
-        }
-
-        const newAccessToken = jwt.sign(
-          { id: decoded.id },
-          process.env.JWT_SECRET,
-          { expiresIn: "15m" },
+          },
         );
-
-        res.cookie("accessToken", newAccessToken, {
-          httpOnly: true,
-          secure: false,
-          sameSite: "lax",
-          maxAge: 15 * 60 * 1000,
-        });
-
-        return res.status(200).json({
-          message: "Access token refreshed successfully",
-        });
       });
     });
   } catch (err) {
