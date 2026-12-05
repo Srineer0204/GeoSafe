@@ -306,4 +306,93 @@ router.post("/refresh", (req, res) => {
   }
 });
 
+router.post("/logout", (req, res) => {
+  const refreshToken = req.cookies.refreshToken;
+
+  if (!refreshToken) {
+    return res.status(200).json({
+      message: "Already logged out",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(refreshToken, process.env.REFRESH_SECRET);
+    const searchQuery = `SELECT * FROM refresh_tokens where user_id = ?`;
+    connection.query(searchQuery, [decoded.id], async (err, result) => {
+      if (err) {
+        return res.status(500).json({
+          message: "Database Error",
+        });
+      }
+
+      let matchedToken = null;
+      for (const token of result) {
+        const isMatch = await bcrypt.compare(refreshToken, token.token_hash);
+
+        if (isMatch) {
+          matchedToken = token;
+          break;
+        }
+      }
+
+      if (matchedToken) {
+        const deleteQuery = `DELETE FROM refresh_tokens where id = ?`;
+        connection.query(deleteQuery, [matchedToken.id], (err, result) => {
+          if (err) {
+            return res.status(500).json({
+              message: "Database Error",
+            });
+          }
+          res.clearCookie("accessToken", {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+          });
+
+          res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+          });
+
+          return res.status(200).json({
+            message: "Logout successful",
+          });
+        });
+      } else {
+        res.clearCookie("accessToken", {
+          httpOnly: true,
+          secure: false,
+          sameSite: "lax",
+        });
+
+        res.clearCookie("refreshToken", {
+          httpOnly: true,
+          secure: false,
+          sameSite: "lax",
+        });
+
+        return res.status(200).json({
+          message: "Logout successful",
+        });
+      }
+    });
+  } catch (err) {
+    res.clearCookie("accessToken", {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+    });
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+    });
+
+    return res.status(200).json({
+      message: "Logout successful",
+    });
+  }
+});
 module.exports = router;
