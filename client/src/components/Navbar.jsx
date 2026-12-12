@@ -9,6 +9,7 @@ function Navbar({ sidebarOpen, setSidebarOpen }) {
           variant="outline"
           size="sm"
           onClick={() => setSidebarOpen(!sidebarOpen)}
+          className="cursor-pointer"
         >
           ☰
         </Button>

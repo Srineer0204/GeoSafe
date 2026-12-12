@@ -5,7 +5,7 @@ function Sidebar({sidebarOpen}) {
     return null;
   }
   return (
-    <aside className="w-64 min-h-[calc(100vh-4rem)] border-r border-border p-4">
+    <aside className="w-64 min-h-[calc(100vh-4rem)] border-r border-border p-4 cursor-pointer">
       <nav className="space-y-2">
         <p className="text-muted-foreground px-3 py-2">Navigation</p>
 

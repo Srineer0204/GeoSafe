@@ -5,6 +5,9 @@ const api = axios.create({
     withCredentials: true
 });
 
+let isRefreshing = false;
+let refreshPromise = null;
+
 api.interceptors.response.use(
     (response) => {
         return response;
@@ -20,7 +23,16 @@ api.interceptors.response.use(
         ) {
             originalRequest._retry = true;
             try {
-                await api.post("/users/refresh");
+                if(!isRefreshing) {
+                    isRefreshing = true;
+
+                    refreshPromise = api.post("/users/refresh")
+                    .finally(() => {
+                        isRefreshing = false;
+                        refreshPromise = null;
+                    });
+                }
+                await refreshPromise;
                 return api(originalRequest);
             } catch(refreshError) {
                 return Promise.reject(refreshError);

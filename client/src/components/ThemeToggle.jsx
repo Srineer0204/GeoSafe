@@ -13,6 +13,7 @@ function ThemeToggle() {
       variant="outline"
       size="sm"
       onClick={() => setDark(!dark)}
+      className="cursor-pointer"
     >
       {dark ? "☀️ Light" : "🌙 Dark"}
     </Button>
