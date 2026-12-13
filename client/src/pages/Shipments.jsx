@@ -11,13 +11,14 @@ import {
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import api from "@/services/api";
 
 export default function Shipments() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [cargoType, setCargoType] = useState("");
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (!origin.trim() || !destination.trim() || !cargoType) {
@@ -25,13 +26,18 @@ export default function Shipments() {
       return;
     }
 
-    console.log({
-      origin,
-      destination,
-      cargoType,
-    });
-
-    toast.success("Shipment details captured successfully");
+    try {
+      const response = await api.post("/shipments", {
+        origin,
+        destination
+      });
+      toast.success("Shipment details captured successfully");
+      setOrigin("");
+      setDestination("");
+      setCargoType("");
+    } catch(error) {
+      toast.error(error.response?.data?.message || "Failed to create shipment");
+    }
   }
   return (
     <div className="space-y-6">
