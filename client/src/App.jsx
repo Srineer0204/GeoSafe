@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { LogIn } from "lucide-react";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -30,6 +31,7 @@ function App() {
               <Route path="/simulation" element={<Simulation />} />
               <Route path="/history" element={<History />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
             </Routes>
           </main>
         </div>
