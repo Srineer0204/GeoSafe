@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useNavigate,Link } from "react-router-dom";
+import api from "@/services/api";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -12,6 +13,40 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const navigate = useNavigate();
+  const [error,setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success,setSuccess] = useState("");
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if(password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await api.post("/users/register", {
+        name,
+        email,
+        password
+      });
+
+      setSuccess(response.data.message);
+      setTimeout(() => {
+        navigate("/login");
+      },1500);
+    } catch(error) {
+      setError(
+        error.response?.data?.message || "Registration failed. Please try again"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-slate-950 via-blue-900 to-slate-900 text-white">
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"></div>
@@ -44,7 +79,7 @@ export default function Register() {
             </p>
           </div>
 
-          <form className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <label htmlFor="name" className="text-sm font-medium">
                 Full Name
@@ -145,10 +180,17 @@ export default function Register() {
               </div>
             </div>
 
+            {error && (
+              <p className="text-sm text-red-600 text-center">{error}</p>
+            )}
+            {success && (
+              <p className="text-sm text-green-600 text-center">{success}</p>
+            )}
             <Button
             type="submit"
+            disabled={loading}
             className="mt-2 w-full rounded-lg bg-blue-700 py-5 font-semibold text-white hover:bg-blue-800">
-                Create Account
+                 {loading ? "Creating Account..." : "Create Account"}
             </Button>
           </form>
 

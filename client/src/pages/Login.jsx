@@ -1,19 +1,45 @@
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState,useContext } from "react";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useNavigate, Link} from "react-router-dom";
+import api from "@/services/api";
+import { AuthContext } from "@/context/AuthContext";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleSubmit(e) {
+  const { setUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  
+  const [error,setError] = useState("");
+  const [loading,setLoading] = useState(false);
+
+  async function handleSubmit(e) {
     e.preventDefault();
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await api.post("/users/login", {
+        email,
+        password
+      });
+      setUser(response.data.user);
+      navigate("/");
+    } catch(error) {
+      setError(
+        error.response?.data?.message || "Login failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from slate-950 via-blue-950 text-white">
+    <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 text-white">
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"></div>
       <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-cyan-500/20 blur-3xl"></div>
 
@@ -59,7 +85,7 @@ export default function Login() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="password" className="tetx-sm font-medium">
+              <label htmlFor="password" className="text-sm font-medium">
                 Password
               </label>
 
@@ -90,12 +116,19 @@ export default function Login() {
               </div>
             </div>
 
+            {error && (
+              <p className="text-sm text-red-600 text-center">
+                {error}
+              </p>
+            )}
+
             <Button
                   variant="outline"
                   type="submit"
+                  disabled={loading}
                   className="mt-3 w-full rounded-lg cursor-pointer bg-blue-700 py-5 shadow-md transition text-white hover:bg-blue-800 hover:text-white"
                 >
-                  Login
+                  {loading ? "Logging in..." : "Login"}
                 </Button>
 
                 <div className="mt-6 text-center text-sm text-slate-500">
