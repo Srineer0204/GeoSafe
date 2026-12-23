@@ -6,7 +6,7 @@ import {
     CardDescription
 } from "@/components/ui/card";
 
-export default function DashboardSection({title,message}) {
+export default function DashboardSection({title,message,icon: Icon}) {
     return (
         <Card>
             <CardHeader>
@@ -14,8 +14,10 @@ export default function DashboardSection({title,message}) {
             </CardHeader>
 
             <CardContent>
-                <p className="text-foreground/75">{message}</p>
+                <div className="flex flex-col items-center justify-center gap-2 py-6 text-muted-foreground">
+                    {Icon && <Icon className="h-8 w-8" />}
+                </div>
             </CardContent>
         </Card>
-    )
+    );
 }
