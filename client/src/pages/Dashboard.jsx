@@ -2,8 +2,28 @@ import StatCard from "@/components/StatCard";
 import DashboardSection from "@/components/DashboardSection";
 import { Ship, Navigation, AlertTriangle } from "lucide-react";
 import { Package,Bell } from "lucide-react";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import api from "@/services/api";
 
 export default function Dashboard() {
+  const [shipments, setShipments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    async function fetchShipments() {
+      try {
+        const response = await api.get("/shipments");
+        setShipments(response.data.shipments);
+      } catch(error) {
+        console.error("Failed to fetch shipments: ", error);
+        toast.error("Failed to fetch Shipments");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchShipments();
+  },[]);
+
   return (
     <div className="space-y-6">
       <div>
@@ -15,7 +35,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <StatCard title="Total Shipments" value="-" icon={Ship} />
+        <StatCard title="Total Shipments" value={loading ? "-" : shipments.length} icon={Ship} />
         <StatCard title="Active Routes" value="-" icon={Navigation} />
         <StatCard title="Risk Alerts" value="-" icon={AlertTriangle} />
       </div>

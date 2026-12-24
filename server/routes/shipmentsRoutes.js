@@ -39,4 +39,23 @@ router.post("/", (req, res) => {
   });
 });
 
+router.get("/", (req,res) => {
+  const sql = "SELECT id,origin,destination FROM shipments ORDER BY id DESC";
+  
+  connection.query(sql, (err,results) => {
+    if(err) {
+      console.error("Error fetching shipments: ", err.message);
+
+      return res.status(500).json({
+        message: "Failed to fetch shipments"
+      });
+    }
+
+    res.status(200).json({
+      shipments: results
+    });
+  });
+});
+
+
 module.exports = router;
