@@ -9,12 +9,15 @@ import api from "@/services/api";
 export default function Dashboard() {
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   useEffect(() => {
     async function fetchShipments() {
       try {
         const response = await api.get("/shipments");
         setShipments(response.data.shipments);
       } catch(error) {
+        setError(true);
         console.error("Failed to fetch shipments: ", error);
         toast.error("Failed to fetch Shipments");
       } finally {
@@ -35,7 +38,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <StatCard title="Total Shipments" value={loading ? "-" : shipments.length} icon={Ship} />
+        <StatCard title="Total Shipments" value={loading || error ? "-" : shipments.length} icon={Ship} />
         <StatCard title="Active Routes" value="-" icon={Navigation} />
         <StatCard title="Risk Alerts" value="-" icon={AlertTriangle} />
       </div>
@@ -43,9 +46,31 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DashboardSection 
         title="Recent Shipments"
-        message="No shipments yet"
+        message={
+          loading ? "Loading Shipments" : error ? "Failed to load shipments" : "No shipments yet"
+        }
         icon={Package}
-        />
+        >
+          {shipments.length > 0 && (
+            <div className="space-y-3">
+              {shipments.slice(0,3).map((shipment) => (
+                <div
+                key={shipment.id}
+                className="flex items-center gap-3 rounded-lg boder p-3 transition hover:bg-gray-800 hover:text-white hover:dark:bg-white hover:dark:text-black hover:scale-105">
+                  <Ship className="h-5 w-5 text-muted foreground" />
+                  <div>
+                    <p className="font-medium">
+                      {shipment.origin} → {shipment.destination}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Shipment #{shipment.id}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </DashboardSection>
         <DashboardSection 
         title="Recent Alerts"
         message="No alerts yet"

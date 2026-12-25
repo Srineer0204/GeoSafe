@@ -1,8 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const connection = require("../config/db");
+const authMiddleware = require("../middleware/authMiddleware");
+
+router.use(authMiddleware);
 
 router.post("/", (req, res) => {
+  const userId = req.user.id;
 
   if(!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
     return res.status(400).json({
@@ -19,9 +23,9 @@ router.post("/", (req, res) => {
     });
   }
 
-  const sql = "INSERT INTO shipments (origin,destination) VALUES (?, ?)";
+  const sql = "INSERT INTO shipments (origin,destination,user_id) VALUES (?, ?, ?)";
   
-  connection.query(sql,[origin,destination], (err,results) => {
+  connection.query(sql,[origin,destination,userId], (err,results) => {
     if(err) {
       console.error("Error creating shipment:", err.message);
       return res.status(500).json({
@@ -40,9 +44,11 @@ router.post("/", (req, res) => {
 });
 
 router.get("/", (req,res) => {
-  const sql = "SELECT id,origin,destination FROM shipments ORDER BY id DESC";
+  const userId = req.user.id;
+
+  const sql = "SELECT id,origin,destination FROM shipments WHERE user_id = ? ORDER BY id DESC";
   
-  connection.query(sql, (err,results) => {
+  connection.query(sql,[userId], (err,results) => {
     if(err) {
       console.error("Error fetching shipments: ", err.message);
 
