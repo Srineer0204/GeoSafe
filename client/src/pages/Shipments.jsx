@@ -8,15 +8,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import api from "@/services/api";
 
 export default function Shipments() {
+
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [cargoType, setCargoType] = useState("");
+
+  const [shipments, setShipments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -27,7 +32,7 @@ export default function Shipments() {
     }
 
     try {
-      const response = await api.post("/shipments", {
+      await api.post("/shipments", {
         origin,
         destination
       });
@@ -35,10 +40,36 @@ export default function Shipments() {
       setOrigin("");
       setDestination("");
       setCargoType("");
+
+      await fetchShipments();
+
     } catch(error) {
       toast.error(error.response?.data?.message || "Failed to create shipment");
     }
   }
+
+  async function fetchShipments() {
+    setLoading(true);
+    setError(false);
+
+    try {
+      const response = await api.get("/shipments");
+      setShipments(response.data.shipments);
+      console.log(response.data.shipments);
+    } catch(error) {
+      setError(true);
+      toast.error("Failed to fetch shipments");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchShipments();
+  },[]);
+
+  console.log("Shipments component rendered");
+
   return (
     <div className="space-y-6">
       <div>
@@ -85,12 +116,46 @@ export default function Shipments() {
                   </Select>
                 </div>
 
+
                 <Button type="submit">Plan Route</Button>
               </div>
             </form>
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>My Shipments</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading Shipments...</p>  
+          ) : error ? (
+            <p className="text-sm text-destructive">Failed to fetch shipments</p>
+          ) : shipments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No shipments yet</p>
+          ) : (
+            <div className="space-y-3">
+              {shipments.map((shipment) => (
+                <div 
+                key={shipment.id}
+                className="flex items-center justify-between rounded-lg border p-4 transition hover:scale-105"
+                >
+                  <span className="font-medium">
+                    {shipment.origin} → {shipment.destination}
+                  </span>
+
+                  <span className="text-sm text-muted-foreground">
+                    #{shipment.id}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

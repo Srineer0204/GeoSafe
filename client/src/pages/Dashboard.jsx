@@ -56,7 +56,7 @@ export default function Dashboard() {
               {shipments.slice(0,3).map((shipment) => (
                 <div
                 key={shipment.id}
-                className="flex items-center gap-3 rounded-lg boder p-3 transition hover:bg-gray-800 hover:text-white hover:dark:bg-white hover:dark:text-black hover:scale-105">
+                className="flex items-center gap-3 rounded-lg boder p-3 transition hover:scale-105">
                   <Ship className="h-5 w-5 text-muted foreground" />
                   <div>
                     <p className="font-medium">
